@@ -1,0 +1,7 @@
+{
+  "appId": "com.structura.civil",
+  "appName": "Structura",
+  "webDir": "web",
+  "server": { "androidScheme": "https" },
+  "android": { "backgroundColor": "#181e2a" }
+}

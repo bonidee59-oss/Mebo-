@@ -1,0 +1,46 @@
+{
+  "name": "structura",
+  "version": "1.0.0",
+  "description": "Structura — dimensionnement béton armé (BAEL), métrés, devis, planning et outils de chantier. Hors ligne : Web, Android (APK) et Windows.",
+  "main": "electron/main.js",
+  "license": "MIT",
+  "author": "Structura contributors",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs",
+    "serve": "node scripts/serve.mjs",
+    "desktop": "electron .",
+    "android:init": "cap add android && capacitor-assets generate --android --iconBackgroundColor \"#e8650f\" && cap sync android",
+    "android:sync": "cap sync android",
+    "android:build": "cd android && ./gradlew assembleDebug",
+    "win": "electron-builder --win --x64 --publish never"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0",
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.structura.civil",
+    "productName": "Structura",
+    "directories": { "output": "dist-win" },
+    "files": ["electron/**/*", "web/**/*", "package.json"],
+    "win": {
+      "icon": "resources/icon.png",
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Structura-Setup-${version}.exe"
+    },
+    "portable": { "artifactName": "Structura-Portable-${version}.exe" }
+  }
+}

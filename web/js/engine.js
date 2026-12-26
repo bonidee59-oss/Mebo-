@@ -296,6 +296,44 @@ export function boqTotals(lines, tva = 0) {
   return { sub, tva: t, total: sub + t };
 }
 
+// ───────────────────────── MAÇONNERIE : AGGLOS ET MORTIER ─────────────────────────
+export const BLOCS = [['50x20x20', 'Parpaing creux 50×20×20 cm'], ['50x20x15', 'Parpaing creux 50×20×15 cm'], ['50x20x10', 'Parpaing creux 50×20×10 cm'], ['40x20x20', 'Parpaing 40×20×20 cm'], ['40x20x15', 'Parpaing 40×20×15 cm'], ['60x20x20', 'Parpaing 60×20×20 cm']];
+const SABLE_PAR_M3 = 1.05; // m³ de sable sec par m³ de mortier
+const EAU_SUR_CIMENT = 0.55;
+
+export function mortierQuantites(vol, dosage) {
+  const ciment = vol * dosage;
+  return { vol, ciment, sacs: ciment / 50, sable: vol * SABLE_PAR_M3, sableKg: vol * SABLE_PAR_M3 * 1500, eau: ciment * EAU_SUR_CIMENT };
+}
+
+export function agglos(p) {
+  const L = num(p.L, 10), H = num(p.H, 2.7), ouv = num(p.ouv, 0), j = num(p.joint, 1), pertes = num(p.pertes, 5), dos = num(p.dosage, 300);
+  const [bl, bh, be] = String(p.fmt || '50x20x15').split('x').map(Number);
+  const warnings = [];
+  const brut = L * H, net = Math.max(0, brut - ouv);
+  if (ouv > brut) warnings.push('Les ouvertures dépassent la surface du mur.');
+  const parM2 = 1 / (((bl + j) / 100) * ((bh + j) / 100));
+  const blocsNets = net * parM2;
+  const blocs = Math.ceil(blocsNets * (1 + pertes / 100));
+  const frac = 1 - (bl * bh) / ((bl + j) * (bh + j));
+  const vMort = net * (be / 100) * frac * (1 + pertes / 100);
+  const m = mortierQuantites(vMort, dos);
+  const palettes = blocs / (be >= 20 ? 60 : be >= 15 ? 80 : 100);
+  if (j > 1.5) warnings.push('Joint > 1,5 cm : prévoir plus de mortier et vérifier la résistance du mur.');
+  return { L, H, brut, net, parM2, blocsNets, blocs, pertes, vMort, m, palettes, bl, bh, be, j, dos, warnings };
+}
+
+export const USAGES = { maconnerie: ['Maçonnerie / hourdage', 1.5], enduit: ['Enduit de façade ou intérieur', 2], chape: ['Chape de ravoirage', 5], carrelage: ['Bain de mortier (pose de carrelage)', 3] };
+export function mortier(p) {
+  const S = num(p.S, 20), e = num(p.e, 2), dos = num(p.dosage, 350), pertes = num(p.pertes, 10);
+  const warnings = [];
+  const vNet = (S * e) / 100, vol = vNet * (1 + pertes / 100);
+  const m = mortierQuantites(vol, dos);
+  if (e > 6) warnings.push('Épaisseur > 6 cm : envisager un béton de forme plutôt qu’un mortier.');
+  if (dos < 300 && p.usage === 'chape') warnings.push('Une chape est généralement dosée à 300–400 kg/m³ de ciment.');
+  return { S, e, usage: p.usage, dos, pertes, vNet, ...m, warnings };
+}
+
 // ───────────────────────── FORMULATION DU BÉTON (Bolomey) ─────────────────────────
 export const SLUMP = { S1: [175, 'S1 – ferme (10–40 mm)'], S2: [185, 'S2 – plastique (50–90 mm)'], S3: [195, 'S3 – très plastique (100–150 mm)'], S4: [205, 'S4 – fluide (160–210 mm)'] };
 

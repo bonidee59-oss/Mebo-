@@ -2,6 +2,7 @@ import * as E from './engine.js';
 import { CALCULATORS, byId, f } from './calculators.js';
 import { reportPdf, boqPdf, planningPdf } from './pdf.js';
 import { saveFile, slug } from './files.js';
+import { ART, TONES } from './art.js';
 
 // ───────── utilitaires ─────────
 const $ = (s, el = document) => el.querySelector(s);
@@ -37,6 +38,13 @@ const ICONS = {
   dxf: '<path d="M4 20 20 4M4 4h6v6H4zM14 14h6v6h-6z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  more: '<circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
+  spark: '<path d="M11 3l1.9 5.6L18.5 10.5 12.9 12.4 11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
   csv: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>',
 };
 const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -44,55 +52,184 @@ const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="
 // ───────── navigation ─────────
 const SIDE = [
   ['#/', 'Accueil', 'home'], ['#/calc/poutre', 'Poutre', null, '▬'], ['#/calc/poteau', 'Poteau', null, '▮'], ['#/calc/semelle', 'Semelle', null, '◺'],
-  ['#/calc/dalle', 'Dalle', null, '▭'], ['#/calc/escalier', 'Escalier', null, '⌗'], ['#/metres', 'Métrés & devis', 'boq'],
-  ['#/chantier/beton', 'Formulation béton', null, '◍'], ['#/chantier/planning', 'Planning', null, '▤'], ['#/chantier/unites', 'Convertisseur', null, '⇄'], ['#/aide', 'Aide & méthode', 'help'],
+  ['#/calc/dalle', 'Dalle', null, '▭'], ['#/calc/escalier', 'Escalier', null, '⌗'], ['#/calc/agglos', 'Agglos', null, '▦'], ['#/calc/mortier', 'Mortier', null, '◬'], ['#/metres', 'Métrés & devis', 'boq'],
+  ['#/chantier/beton', 'Formulation béton', null, '◍'], ['#/chantier/planning', 'Planning', null, '▤'], ['#/chantier/unites', 'Convertisseur', null, '⇄'],
+  ['#/rapports', 'Rapports', 'pdf'], ['#/aide', 'Aide & méthode', 'help'],
 ];
-const TABS = [['#/', 'Accueil', 'home', ''], ['#/calc', 'Calculs', 'calc', 'calc'], ['#/metres', 'Métrés', 'boq', 'metres'], ['#/chantier/beton', 'Chantier', 'site', 'chantier'], ['#/aide', 'Aide', 'help', 'aide']];
+const TABS = [['#/', 'Accueil', 'home', 'accueil'], ['#/calc', 'Calculs', 'calc', 'calc'], ['#/rapports', 'Rapports', 'pdf', 'rapports'], ['#/plus', 'Plus d’options', 'more', 'plus']];
+const tabOf = (root) => ({ calc: 'calc', rapports: 'rapports', plus: 'plus', aide: 'plus' }[root] || 'accueil');
+const profile = () => store.get('profile', { name: '' });
 
 function buildNav(route) {
   const [root] = route;
-  $('#side').innerHTML = `<div class="brand"><span class="logo">S</span><div><b>Structura</b><small>Génie civil · BAEL</small></div></div>` +
+  $('#side').innerHTML = `<div class="brand"><img class="logoimg" src="icons/icon-192.png" alt=""><div><b>MêBO</b><small>Surfaces · Volumes · Matériaux</small></div></div>` +
     SIDE.map(([href, label, ic, glyph]) => `<a href="${href}" class="${('#/' + route.join('/')) === href || (href === '#/' && !root) ? 'on' : ''}">${ic ? icon(ic) : `<span class="glyph">${glyph}</span>`}<span>${label}</span></a>`).join('');
-  $('#tabs').innerHTML = TABS.map(([href, label, ic, key]) => `<a href="${href}" class="${(root || '') === key ? 'on' : ''}">${icon(ic)}<span>${label}</span></a>`).join('');
+  $('#tabs').innerHTML = TABS.map(([href, label, ic, key]) => `<a href="${href}" class="${tabOf(root) === key ? 'on' : ''}">${icon(ic)}<span>${label}</span></a>`).join('');
+  const ini = ((profile().name || 'S').trim()[0] || 'S').toUpperCase();
+  const seen = store.get('notifSeen', false);
+  $('#top').innerHTML = `<span class="apptitle"><img class="logoimg" src="icons/icon-192.png" alt="">MêBO</span><div class="topbtns"><button class="roundbtn" id="bell" aria-label="Notifications">${icon('bell')}${seen ? '' : '<i class="dot"></i>'}</button><button class="avatar" id="avatar" aria-label="Profil">${esc(ini)}</button></div>`;
+  $('#bell').onclick = notifSheet; $('#avatar').onclick = profileSheet;
 }
 
+// ───────── thème (auto / clair / sombre) ─────────
+const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme() {
+  const pref = store.get('theme', 'auto');
+  const dark = pref === 'dark' || (pref === 'auto' && mq && mq.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#14171f' : '#f4f2ee';
+}
+if (mq && mq.addEventListener) mq.addEventListener('change', applyTheme);
+const THEMES = [['auto', 'Automatique', 'Suit le réglage de votre appareil'], ['light', 'Clair', 'Fond crème, idéal en plein jour'], ['dark', 'Sombre', 'Repose les yeux, économise la batterie']];
+function themeSheet() {
+  const cur = store.get('theme', 'auto');
+  openSheet(`<h3>Apparence</h3><div class="rows">${THEMES.map(([k, l, d]) => `<button class="srow opt ${k === cur ? 'sel' : ''}" data-th="${k}"><div><b>${l}</b><small>${d}</small></div><span class="radio"></span></button>`).join('')}</div>`);
+  $$('[data-th]').forEach((b) => { b.onclick = () => { store.set('theme', b.dataset.th); applyTheme(); closeSheet(); if (location.hash.startsWith('#/plus')) plusView(); }; });
+}
+const themeName = () => ({ auto: 'Automatique', light: 'Clair', dark: 'Sombre' }[store.get('theme', 'auto')]);
+
+// ───────── fenêtres (sheets) ─────────
+function openSheet(html) {
+  const sh = $('#sheet');
+  sh.innerHTML = `<div class="sheetbox" role="dialog"><i class="grab"></i>${html}</div>`;
+  sh.hidden = false;
+  sh.onclick = (e) => { if (e.target === sh) closeSheet(); };
+  $$('[data-close]', sh).forEach((b) => { b.onclick = closeSheet; });
+}
+function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; }
+function notifSheet() {
+  store.set('notifSeen', true); $('#bell .dot')?.remove();
+  openSheet(`<h3>Notifications</h3><div class="rows">
+    <div class="nrow"><span class="nic">👋</span><div><b>Bienvenue dans MêBO</b><small>Tous vos calculs fonctionnent hors ligne et restent sur votre appareil.</small></div></div>
+    <div class="nrow"><span class="nic">📐</span><div><b>Astuce : métrés automatiques</b><small>Après un calcul, touchez « Ajouter au métré » pour remplir votre devis.</small></div></div>
+    <div class="nrow"><span class="nic">📄</span><div><b>Exports PDF et DXF</b><small>Chaque calcul produit une note de calcul PDF et un plan DXF.</small></div></div></div>
+    <button class="primary wide" data-close>Fermer</button>`);
+}
+function profileSheet() {
+  openSheet(`<h3>Votre profil</h3><label class="fld"><span>Votre prénom</span><input id="pf-name" value="${esc(profile().name)}" placeholder="Ex. Sané" autocomplete="given-name"></label>
+    <button class="primary wide" id="pf-save">Enregistrer</button>`);
+  $('#pf-save').onclick = () => { store.set('profile', { name: $('#pf-name').value.trim() }); closeSheet(); render(); };
+}
+function fabSheet() {
+  const row = (href, key, label, sub) => `<a class="srow" href="${href}" data-close>${tileMini(key)}<div><b>${label}</b><small>${sub}</small></div>${icon('chev', 'chev')}</a>`;
+  openSheet(`<h3>Raccourcis</h3><div class="rows">
+    ${row('#/metres', 'devis', 'Métré rapide', 'Volumes, coffrage et acier d’un élément')}
+    ${row('#/chantier/beton', 'beton', 'Dosage du béton', 'Ciment, sable, gravier, eau')}
+    ${row('#/chantier/unites', 'unites', 'Convertisseur', 'kN, MPa, m², kgf…')}
+    ${row('#/chantier/planning', 'planning', 'Planning', 'Diagramme de Gantt')}</div>`);
+  $$('#sheet [data-close]').forEach((a) => a.addEventListener('click', closeSheet));
+}
+const tone = (key) => { const [a, b, dark] = TONES[key] || ['#eee', '#fff', false]; return { a, b, dark }; };
+const tileMini = (key) => { const t = tone(key); return `<span class="tmini" style="--a:${t.a};--b:${t.b}">${ART[key] || ''}</span>`; };
+
 const view = () => $('#view');
+let carTimer = null;
 
 function render() {
+  clearInterval(carTimer);
   const route = (location.hash.replace(/^#\/?/, '') || '').split('/').filter(Boolean);
   buildNav(route);
   const [root, sub] = route;
-  const v = view();
-  v.scrollTop = 0; window.scrollTo(0, 0);
+  if ($('#sheet') && !$('#sheet').hidden) closeSheet();
+  window.scrollTo(0, 0);
   if (!root) return home();
   if (root === 'calc') return sub && byId(sub) ? calcView(sub) : calcList();
   if (root === 'metres') return metresView();
   if (root === 'chantier') return chantierView(sub || 'beton');
+  if (root === 'rapports') return rapportsView();
+  if (root === 'plus') return plusView();
   if (root === 'aide') return aideView();
   return home();
 }
 
 // ───────── accueil ─────────
-function moduleCard(href, glyph, title, desc) {
-  return `<a class="card mod" href="${href}"><span class="tile">${glyph}</span><b>${title}</b><small>${desc}</small></a>`;
+function tile(href, key, label) {
+  const t = tone(key);
+  return `<a class="tile2 ${t.dark ? 'dark' : ''}" style="--a:${t.a};--b:${t.b}" href="${href}"><span class="art">${ART[key]}</span><b>${label}</b></a>`;
 }
+const BANNERS = [
+  { a: '#3560a8', b: '#5d85c6', ic: 'calc', title: 'Bâtiment', sub: 'Dimensionnez votre ouvrage', href: '#/calc', tag: 'NOUVEAU' },
+  { a: '#cf8d2b', b: '#e5b061', ic: 'boq', title: 'Devis & métrés', sub: 'Quantités, prix et export PDF', href: '#/metres', tag: 'NOUVEAU' },
+  { a: '#4a45d4', b: '#7370ef', ic: 'site', title: 'Planning de chantier', sub: 'Diagramme de Gantt en 1 minute', href: '#/chantier/planning' },
+  { a: '#e0704a', b: '#f2a587', ic: 'pdf', title: 'Notes de calcul', sub: 'PDF et plans DXF à partager', href: '#/rapports' },
+];
 function home() {
+  const nm = profile().name;
   view().innerHTML = `
-  <section class="hero"><h1>Structura</h1><p>Dimensionnement, métrés et outils de chantier — hors ligne, dans votre poche.</p></section>
-  <h2>Calculs de structure</h2>
-  <div class="grid">${CALCULATORS.map((c) => moduleCard('#/calc/' + c.id, c.icon, c.title, c.desc)).join('')}</div>
-  <h2>Gestion et chantier</h2>
-  <div class="grid">
-    ${moduleCard('#/metres', '≣', 'Métrés & devis (BoQ)', 'Quantités, prix, export PDF / CSV')}
-    ${moduleCard('#/chantier/beton', '◍', 'Formulation du béton', 'Dosage ciment, sable, gravier, eau')}
-    ${moduleCard('#/chantier/planning', '▤', 'Planning de chantier', 'Diagramme de Gantt, jours ouvrés')}
-    ${moduleCard('#/chantier/unites', '⇄', 'Convertisseur d’unités', 'Longueur, force, pression, moment…')}
+  <h1 class="hello">Bonjour${nm ? ', ' + esc(nm) : ''} !</h1>
+  <div class="carousel" id="car">${BANNERS.map((b) => `<a class="banner" style="--a:${b.a};--b:${b.b}" href="${b.href}"><span class="btile">${icon(b.ic)}</span>${b.tag ? `<span class="pill">${b.tag}</span>` : ''}<span class="bt"><b>${b.title}</b><small>${b.sub}</small></span><span class="go">${icon('arrow')}</span></a>`).join('')}</div>
+  <div class="dots" id="dots">${BANNERS.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
+  <h2>Outils rapides</h2>
+  <div class="tgrid">
+    ${tile('#/calc/escalier', 'escalier', 'Calcul d’Escalier')}${tile('#/metres', 'devis', 'Devis & Métrés')}
+    ${tile('#/chantier/beton', 'beton', 'Dosage Béton')}${tile('#/calc/poteau', 'poteau', 'Calcul Poteau')}
+    ${tile('#/calc/poutre', 'poutre', 'Calcul Poutre')}${tile('#/calc/semelle', 'semelle', 'Calcul Semelle')}
+    ${tile('#/calc/dalle', 'dalle', 'Calcul Dalle')}${tile('#/calc/agglos', 'agglos', 'Calcul Agglos')}
+    ${tile('#/calc/mortier', 'mortier', 'Calcul Mortier')}${tile('#/chantier/planning', 'planning', 'Planning chantier')}
+    ${tile('#/chantier/unites', 'unites', 'Convertisseur d’unités')}
   </div>
   <p class="foot">Outil de pré-dimensionnement : tous les résultats doivent être vérifiés par un ingénieur qualifié avant exécution.</p>`;
+  const car = $('#car'), dots = $$('#dots i');
+  const idx = () => { const w = car.firstElementChild.getBoundingClientRect().width + 14; return Math.max(0, Math.min(BANNERS.length - 1, Math.round(car.scrollLeft / w))); };
+  car.addEventListener('scroll', debounce(() => dots.forEach((d, i) => d.classList.toggle('on', i === idx())), 40));
+  carTimer = setInterval(() => {
+    if (location.hash && location.hash !== '#/') return;
+    const w = car.firstElementChild.getBoundingClientRect().width + 14, next = (idx() + 1) % BANNERS.length;
+    car.scrollTo({ left: next * w, behavior: 'smooth' });
+  }, 5000);
 }
 
 function calcList() {
-  view().innerHTML = `<h1>Calculs de structure</h1><div class="grid">${CALCULATORS.map((c) => moduleCard('#/calc/' + c.id, c.icon, c.title, c.desc)).join('')}</div>`;
+  const grp = (g) => CALCULATORS.filter((c) => c.group === g).map((c) => tile('#/calc/' + c.id, c.id, 'Calcul ' + c.title.replace('Semelle isolée', 'Semelle').replace('Dalle pleine', 'Dalle'))).join('');
+  view().innerHTML = `<h1 class="ptitle">Calculs</h1><p class="sub">Béton armé (BAEL) et maçonnerie.</p>
+  <h2>Structure</h2><div class="tgrid">${grp('structure')}</div>
+  <h2>Maçonnerie</h2><div class="tgrid">${grp('maconnerie')}</div>
+  <h2>Autres outils</h2><div class="tgrid">${tile('#/chantier/beton', 'beton', 'Dosage Béton')}${tile('#/chantier/unites', 'unites', 'Convertisseur d’unités')}</div>`;
+}
+
+// ───────── rapports ─────────
+function pdfOfCalc(c, v, rep) {
+  const inputs = c.fields.map((fd) => [fd.label, displayValue(fd, v[fd.k]), fd.unit || '']);
+  return out(`${slug(c.title)}-note-de-calcul.pdf`, reportPdf({ title: 'Note de calcul — ' + c.title, subtitle: new Date().toLocaleDateString('fr-FR'), inputs, ...rep }), 'application/pdf');
+}
+function rapportsView() {
+  const cards = [];
+  CALCULATORS.forEach((c) => {
+    const saved = store.get('calc:' + c.id, null);
+    if (!saved || !Object.keys(saved).length) return;
+    const v = Object.fromEntries(c.fields.map((fd) => [fd.k, saved[fd.k] ?? fd.def]));
+    try {
+      const r = c.run(v), rep = c.report(r, v);
+      cards.push({ key: c.id, title: 'Note de calcul — ' + c.title, sub: rep.kpis.map((k) => `${k[0]} : ${k[1]}`).join(' · '), href: '#/calc/' + c.id, pdf: () => pdfOfCalc(c, v, rep) });
+    } catch { /* données invalides ignorées */ }
+  });
+  const b = boq();
+  if (b.lines.length) { const t = E.boqTotals(b.lines, b.tva); cards.push({ key: 'devis', title: 'Devis quantitatif' + (b.project.name ? ' — ' + b.project.name : ''), sub: `${b.lines.length} ligne(s) · TTC ${f(t.total, 0)} ${b.currency}`, href: '#/metres', pdf: () => out('devis.pdf', boqPdf({ project: b.project, lines: b.lines, totals: t, currency: b.currency, tva: b.tva }), 'application/pdf') }); }
+  const pl = store.get('plan', null);
+  if (pl && pl.tasks.length) { const sch = E.schedule(pl.tasks, pl.start, pl.perWeek); cards.push({ key: 'planning', title: 'Planning — ' + pl.name, sub: `${pl.tasks.length} tâches · ${sch.days} jours`, href: '#/chantier/planning', pdf: () => out(`${slug(pl.name)}-planning.pdf`, planningPdf({ title: 'Planning — ' + pl.name, ...sch }), 'application/pdf') }); }
+  view().innerHTML = `<h1 class="ptitle">Rapports</h1><p class="sub">Vos derniers calculs, devis et plannings, prêts à exporter.</p>` +
+    (cards.length ? `<div class="rlist">${cards.map((c, i) => `<div class="rcard">${tileMini(c.key)}<div class="rinfo"><b>${esc(c.title)}</b><small>${esc(c.sub)}</small></div><div class="rbtns"><a class="btn" href="${c.href}">Ouvrir</a><button class="primary" data-r="${i}">${icon('pdf')} PDF</button></div></div>`).join('')}</div>`
+      : `<div class="card empty2"><span class="art">${ART.rapports}</span><b>Aucun rapport pour l’instant</b><small>Lancez un calcul, un devis ou un planning : il apparaîtra ici.</small><a class="btn primary" href="#/calc">Commencer un calcul</a></div>`);
+  $$('[data-r]').forEach((bt) => { bt.onclick = () => cards[+bt.dataset.r].pdf(); });
+}
+
+// ───────── plus d'options ─────────
+function plusView() {
+  const row = (href, key, label, sub) => `<a class="srow card" href="${href}">${tileMini(key)}<div><b>${label}</b><small>${sub}</small></div>${icon('chev', 'chev')}</a>`;
+  view().innerHTML = `<h1 class="ptitle">Plus d’options</h1>
+  <div class="rows">
+    ${row('#/metres', 'devis', 'Métrés & devis', 'Construire et exporter un devis (PDF, CSV)')}
+    ${row('#/chantier/beton', 'beton', 'Formulation du béton', 'Dosage et quantités de matériaux')}
+    ${row('#/chantier/planning', 'planning', 'Planning de chantier', 'Diagramme de Gantt et jours ouvrés')}
+    ${row('#/chantier/unites', 'unites', 'Convertisseur d’unités', 'Longueur, force, pression, moment…')}
+    <a class="srow card" href="#/aide"><span class="tmini plain">${icon('help')}</span><div><b>Aide & méthode</b><small>Normes, hypothèses et limites</small></div>${icon('chev', 'chev')}</a>
+    <button class="srow card" id="pl-theme"><span class="tmini plain">${icon('moon')}</span><div><b>Apparence</b><small>${themeName()}</small></div>${icon('chev', 'chev')}</button>
+    <button class="srow card" id="pl-prof"><span class="tmini plain">${icon('user')}</span><div><b>Mon profil</b><small>${profile().name ? esc(profile().name) : 'Ajouter mon prénom'}</small></div>${icon('chev', 'chev')}</button>
+    <button class="srow card danger" id="pl-reset"><span class="tmini plain">${icon('trash')}</span><div><b>Effacer mes données</b><small>Supprime calculs, devis et planning de cet appareil</small></div></button>
+  </div><p class="foot">MêBO 1.0 · fonctionne hors ligne</p>`;
+  $('#pl-theme').onclick = themeSheet;
+  $('#pl-prof').onclick = profileSheet;
+  $('#pl-reset').onclick = () => { if (confirm('Effacer tous vos calculs, devis et plannings enregistrés sur cet appareil ?')) { try { Object.keys(localStorage).filter((k) => k.startsWith('structura:')).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ } toast('Données effacées'); render(); } };
 }
 
 // ───────── formulaire générique ─────────
@@ -121,7 +258,7 @@ function calcView(id) {
   const vals = Object.fromEntries(c.fields.map((fd) => [fd.k, saved[fd.k] ?? fd.def]));
   const main = c.fields.filter((x) => !x.adv), adv = c.fields.filter((x) => x.adv);
   view().innerHTML = `
-  <div class="pagehead"><a class="back" href="#/calc">‹ Calculs</a><h1><span class="tile sm">${c.icon}</span>${c.title}</h1><p class="sub">${c.desc}</p></div>
+  <div class="pagehead"><a class="back" href="#/calc">‹ Calculs</a><h1>${tileMini(c.id)}${c.title}</h1><p class="sub">${c.desc}</p></div>
   <div id="kpis"></div>
   <div class="split">
     <form class="card form" id="form" onsubmit="return false">
@@ -145,16 +282,19 @@ function calcView(id) {
       ${rep.sections.map((s) => `<div class="card sec"><h3>${s.title}</h3><table>${s.rows.map(([a, b, u]) => `<tr><td>${a}</td><td class="v">${esc(b)}</td><td class="u">${u || ''}</td></tr>`).join('')}</table></div>`).join('')}
       <div class="actions">
         <button class="primary" id="b-pdf">${icon('pdf')} Note de calcul PDF</button>
-        <button id="b-dxf">${icon('dxf')} Plan DXF</button>
-        <div class="addm"><input id="cnt" inputmode="numeric" value="1" aria-label="Nombre d’éléments"><button id="b-met">${icon('plus')} Ajouter au métré</button></div>
+        ${c.dxf ? `<button id="b-dxf">${icon('dxf')} Plan DXF</button>` : ''}
+        <div class="addm">${c.boqLines ? '' : '<input id="cnt" inputmode="numeric" value="1" aria-label="Nombre d’éléments">'}<button id="b-met">${icon('plus')} Ajouter au ${c.boqLines ? 'devis' : 'métré'}</button></div>
       </div>
       <details class="notes"><summary>Hypothèses et méthode</summary>${rep.notes.map((n) => `<p>${esc(n)}</p>`).join('')}</details>`;
       $('#b-pdf').onclick = () => {
-        const inputs = c.fields.map((fd) => [fd.label, displayValue(fd, v[fd.k]), fd.unit || '']);
-        out(`${slug(c.title)}-note-de-calcul.pdf`, reportPdf({ title: 'Note de calcul — ' + c.title, subtitle: new Date().toLocaleDateString('fr-FR'), inputs, ...rep }), 'application/pdf');
+        pdfOfCalc(c, v, rep);
       };
-      $('#b-dxf').onclick = () => out(`${slug(c.title)}.dxf`, c.dxf(r, v).toString(), 'application/dxf');
+      if (c.dxf) $('#b-dxf').onclick = () => out(`${slug(c.title)}.dxf`, c.dxf(r, v).toString(), 'application/dxf');
       $('#b-met').onclick = () => {
+        if (c.boqLines) {
+          const b = boq(); c.boqLines(v, r).forEach((l) => b.lines.push({ id: uid(), pu: 0, ...l })); store.set('boq', b);
+          toast(`Ajouté au devis (${c.boqLines(v, r).length} lignes)`); return;
+        }
         const m = c.metre(v, r), n = Math.max(1, Math.round(pn($('#cnt').value) || 1));
         addMetreToBoq({ ...m, vol: E.r(m.vol * n, 3), coff: E.r(m.coff * n, 2), acier: E.r(m.acier * n, 1), count: n });
         toast('Ajouté au devis (3 lignes)');
@@ -382,7 +522,7 @@ function unitsTab() {
 function aideView() {
   view().innerHTML = `<div class="pagehead"><h1>Aide & méthode</h1></div>
   <div class="card prose">
-    <h3>À quoi sert Structura ?</h3><p>Structura est un outil de <b>pré-dimensionnement</b> de béton armé pour ingénieurs, techniciens, étudiants et conducteurs de travaux. Il fonctionne <b>entièrement hors ligne</b> : vos données restent sur votre appareil.</p>
+    <h3>À quoi sert MêBO ?</h3><p>MêBO est un outil de <b>pré-dimensionnement</b> de béton armé pour ingénieurs, techniciens, étudiants et conducteurs de travaux. Il fonctionne <b>entièrement hors ligne</b> : vos données restent sur votre appareil.</p>
     <h3>Normes et hypothèses</h3><ul>
       <li>Béton armé selon le <b>BAEL 91 modifié 99</b>, états limites ultimes, fissuration peu préjudiciable.</li>
       <li>Combinaison ELU : 1,35 G + 1,5 Q. Béton : γb = 1,5 ; acier : γs = 1,15.</li>
@@ -394,12 +534,14 @@ function aideView() {
     </ul>
     <h3>Limites importantes</h3><p>Les résultats ne remplacent pas une étude d’ingénieur : ELS (fissuration, flèche), sismique, vent, poinçonnement, ancrages, descente de charges et reconnaissance du sol doivent être vérifiés. Les ratios d’acier du métré rapide sont indicatifs.</p>
     <h3>Exports</h3><ul><li><b>PDF</b> : note de calcul, devis, planning.</li><li><b>DXF</b> (millimètres) : coupes et plans, ouverts par AutoCAD, BricsCAD, LibreCAD, DraftSight…</li><li><b>CSV</b> : devis pour Excel / LibreOffice.</li></ul>
-    <h3>Version</h3><p>Structura 1.0 — code libre, à héberger sur GitHub (voir le fichier README).</p>
+    <h3>Version</h3><p>MêBO 1.0 — code libre, à héberger sur GitHub (voir le fichier README).</p>
   </div>`;
 }
 
 // ───────── démarrage ─────────
+applyTheme();
 window.addEventListener('hashchange', render);
+$('#fab').onclick = fabSheet;
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor?.isNativePlatform?.()) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

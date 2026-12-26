@@ -29,7 +29,7 @@
   },
   "build": {
     "appId": "com.structura.civil",
-    "productName": "Structura",
+    "productName": "MêBO",
     "directories": { "output": "dist-win" },
     "files": ["electron/**/*", "web/**/*", "package.json"],
     "win": {

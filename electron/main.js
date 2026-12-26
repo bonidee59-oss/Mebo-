@@ -10,7 +10,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1280, height: 820, minWidth: 420, minHeight: 600, backgroundColor: '#181e2a', title: 'Structura',
+    width: 1280, height: 820, minWidth: 420, minHeight: 600, backgroundColor: '#181e2a', title: 'MêBO',
     icon: path.join(__dirname, '..', 'resources', 'icon.png'), autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });

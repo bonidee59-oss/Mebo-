@@ -1,4 +1,4 @@
-# Structura — Génie civil
+# MêBO — Calculs de construction
 
 Application de **dimensionnement béton armé**, **métrés & devis**, **planning** et **outils de chantier**.
 Elle fonctionne **entièrement hors ligne** et se compile en :
@@ -18,6 +18,8 @@ Le tout est généré **automatiquement par GitHub Actions** : vous poussez le c
 | **Semelle isolée** | Surface, hauteur, vérification de la contrainte du sol, nappes (méthode des bielles) |
 | **Dalle pleine** | 1 ou 2 sens, appuis simples ou continue, armatures par mètre, effort tranchant |
 | **Escalier** | Formule de Blondel, paillasse, charges, armatures de travée / appui / répartition |
+| **Agglos** | Nombre de parpaings, pertes, mortier de joints, ciment, sable |
+| **Mortier** | Enduit, chape, hourdage, bain de mortier : volume, ciment, sable, eau |
 | **Métrés & devis (BoQ)** | Volumes de béton, coffrage, acier ; devis éditable, TVA, export **PDF** et **CSV** |
 | **Formulation du béton** | Dosage ciment / sable / gravillons / eau (Bolomey), sacs, volumes |
 | **Planning** | Diagramme de Gantt, dépendances, jours ouvrés (5/6/7 par semaine), export PDF |
@@ -25,6 +27,8 @@ Le tout est généré **automatiquement par GitHub Actions** : vous poussez le c
 | **Exports** | Note de calcul **PDF**, plans/coupes **DXF** (AutoCAD, BricsCAD, LibreCAD…) |
 
 > ⚠️ **Pré-dimensionnement uniquement** (BAEL 91 modifié 99, simplifié). Les résultats doivent être vérifiés par un ingénieur qualifié (ELS, flèche, sismique, vent, poinçonnement, ancrages, reconnaissance du sol…).
+
+**Apparence** : mode automatique, clair ou sombre (*Plus d'options → Apparence*).
 
 ## Obtenir l'APK et l'.exe avec GitHub (le plus simple)
 
@@ -54,7 +58,7 @@ Ajoutez ces *secrets* dans **Settings → Secrets and variables → Actions** : 
 ## Développer en local
 
 ```bash
-npm test          # 14 tests du moteur de calcul (aucune installation requise)
+npm test          # 16 tests du moteur de calcul (aucune installation requise)
 npm run serve     # http://localhost:8080 — aucune dépendance
 ```
 

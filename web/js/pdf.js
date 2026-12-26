@@ -115,7 +115,7 @@ const MUTED = [100, 108, 120];
 function header(doc, title, subtitle) {
   doc.rect(0, 0, doc.W, 70, { fill: [24, 30, 42] });
   doc.rect(0, 70, doc.W, 4, { fill: ACCENT });
-  doc.text(40, 36, 'STRUCTURA', { size: 11, bold: true, color: [255, 160, 100] });
+  doc.text(40, 36, 'MÊBO', { size: 11, bold: true, color: [255, 160, 100] });
   doc.text(40, 58, title, { size: 17, bold: true, color: [255, 255, 255] });
   if (subtitle) doc.text(doc.W - 40, 58, subtitle, { size: 9, align: 'right', color: [200, 206, 216] });
 }
@@ -242,7 +242,7 @@ export function planningPdf({ title, rows, start, days }) {
   const drawHead = () => {
     doc.rect(0, 0, doc.W, 60, { fill: [24, 30, 42] });
     doc.rect(0, 60, doc.W, 4, { fill: ACCENT });
-    doc.text(M, 28, 'STRUCTURA', { size: 10, bold: true, color: [255, 160, 100] });
+    doc.text(M, 28, 'MÊBO', { size: 10, bold: true, color: [255, 160, 100] });
     doc.text(M, 48, title, { size: 16, bold: true, color: [255, 255, 255] });
   };
   drawHead();

@@ -1,6 +1,6 @@
 {
   "appId": "com.structura.civil",
-  "appName": "Structura",
+  "appName": "MêBO",
   "webDir": "web",
   "server": { "androidScheme": "https" },
   "android": { "backgroundColor": "#181e2a" }

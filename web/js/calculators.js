@@ -187,5 +187,54 @@ const escalier = {
   },
 };
 
-export const CALCULATORS = [poutre, poteau, semelle, dalle, escalier];
+// ───────────── AGGLOS ─────────────
+const DOS = { type: 'select', options: [[250, '250 kg/m³ — maçonnerie courante'], [300, '300 kg/m³ — maçonnerie / hourdage'], [350, '350 kg/m³ — enduit, chape'], [400, '400 kg/m³ — enduit étanche']] };
+const agglos = {
+  id: 'agglos', group: 'maconnerie', title: 'Agglos', icon: '▦', desc: 'Parpaings, mortier de joints, ciment',
+  fields: [
+    { k: 'L', label: 'Longueur du mur', unit: 'm', def: 10, step: 0.1 }, { k: 'H', label: 'Hauteur du mur', unit: 'm', def: 2.7, step: 0.05 },
+    { k: 'ouv', label: 'Ouvertures à déduire (portes, fenêtres)', unit: 'm²', def: 0, step: 0.1 },
+    { k: 'fmt', label: 'Type de parpaing', def: '50x20x15', type: 'select', options: E.BLOCS },
+    { k: 'joint', label: 'Épaisseur des joints', unit: 'cm', def: 1, step: 0.5 }, { k: 'pertes', label: 'Pertes et casse', unit: '%', def: 5 },
+    { k: 'dosage', label: 'Dosage du mortier de joint', def: 300, ...DOS },
+  ],
+  run: E.agglos,
+  report(r) {
+    const s = [
+      { title: 'Surfaces', rows: [['Surface brute', f(r.brut), 'm²'], ['Surface nette (ouvertures déduites)', f(r.net), 'm²']] },
+      { title: 'Parpaings', rows: [['Parpaings par m²', f(r.parM2, 2), 'u/m²'], ['Quantité nette', f(r.blocsNets, 0), 'u'], ['Quantité à commander (pertes incluses)', f(r.blocs, 0), 'u'], ['Palettes (approx.)', f(r.palettes, 1)]] },
+      { title: 'Mortier de joints', rows: [['Volume de mortier', f(r.vMort, 3), 'm³'], ['Ciment', f(r.m.ciment, 0), 'kg'], ['Sacs de ciment de 50 kg', f(Math.ceil(r.m.sacs), 0), 'sacs'], ['Sable', f(r.m.sable, 2), 'm³'], ['Eau', f(r.m.eau, 0), 'L']] },
+    ];
+    return { kpis: [['Parpaings', f(r.blocs, 0) + ' u', f(r.parM2, 1) + ' /m²'], ['Mortier', f(r.vMort, 2) + ' m³', f(r.m.sable, 2) + ' m³ de sable'], ['Ciment', f(Math.ceil(r.m.sacs), 0) + ' sacs', f(r.m.ciment, 0) + ' kg']], sections: s, warnings: r.warnings, notes: ['Nombre de blocs = surface nette ÷ surface d’un bloc joint compris. Volume de mortier = surface × épaisseur du bloc × part occupée par les joints. Sable : 1,05 m³ par m³ de mortier, eau : E/C = 0,55.', 'Les quantités réelles dépendent du chantier (pertes, humidité du sable, épaisseur réelle des joints).'] };
+  },
+  boqLines: (v, r) => [
+    { label: `Parpaings ${v.fmt.replace(/x/g, '×')} cm`, unit: 'u', qty: r.blocs }, { label: 'Mortier de joints', unit: 'm³', qty: E.r(r.vMort, 3) },
+    { label: 'Ciment (sacs de 50 kg)', unit: 'sac', qty: Math.ceil(r.m.sacs) }, { label: 'Sable pour mortier', unit: 'm³', qty: E.r(r.m.sable, 2) },
+  ],
+};
+
+// ───────────── MORTIER ─────────────
+const mortier = {
+  id: 'mortier', group: 'maconnerie', title: 'Mortier', icon: '◬', desc: 'Enduit, chape, hourdage : ciment et sable',
+  fields: [
+    { k: 'usage', label: 'Usage', def: 'enduit', type: 'select', options: Object.entries(E.USAGES).map(([k, x]) => [k, `${x[0]} (≈ ${x[1]} cm)`]) },
+    { k: 'S', label: 'Surface à traiter', unit: 'm²', def: 20, step: 0.5 }, { k: 'e', label: 'Épaisseur moyenne', unit: 'cm', def: 2, step: 0.5 },
+    { k: 'dosage', label: 'Dosage en ciment', def: 350, ...DOS }, { k: 'pertes', label: 'Pertes', unit: '%', def: 10 },
+  ],
+  run: E.mortier,
+  report(r) {
+    const s = [
+      { title: 'Volumes', rows: [['Volume net', f(r.vNet, 3), 'm³'], ['Volume avec pertes', f(r.vol, 3), 'm³']] },
+      { title: 'Matériaux', rows: [['Ciment', f(r.ciment, 0), 'kg'], ['Sacs de ciment de 50 kg', f(Math.ceil(r.sacs), 0), 'sacs'], ['Sable', f(r.sable, 2), 'm³'], ['Sable (masse sèche)', f(r.sableKg, 0), 'kg'], ['Eau de gâchage', f(r.eau, 0), 'L']] },
+    ];
+    return { kpis: [['Mortier', f(r.vol, 2) + ' m³', f(r.S, 0) + ' m² × ' + f(r.e, 1) + ' cm'], ['Ciment', f(Math.ceil(r.sacs), 0) + ' sacs', f(r.ciment, 0) + ' kg'], ['Sable', f(r.sable, 2) + ' m³', f(r.eau, 0) + ' L d’eau']], sections: s, warnings: r.warnings, notes: ['Volume = surface × épaisseur × (1 + pertes). Sable : 1,05 m³ par m³ de mortier, eau : E/C = 0,55. Valeurs indicatives à ajuster selon l’humidité du sable et l’ouvrabilité souhaitée.'] };
+  },
+  boqLines: (v, r) => [
+    { label: `Mortier (${E.USAGES[v.usage][0].toLowerCase()})`, unit: 'm³', qty: E.r(r.vol, 3) },
+    { label: 'Ciment (sacs de 50 kg)', unit: 'sac', qty: Math.ceil(r.sacs) }, { label: 'Sable', unit: 'm³', qty: E.r(r.sable, 2) },
+  ],
+};
+[poutre, poteau, semelle, dalle, escalier].forEach((c) => { c.group = 'structure'; });
+
+export const CALCULATORS = [poutre, poteau, semelle, dalle, escalier, agglos, mortier];
 export const byId = (id) => CALCULATORS.find((c) => c.id === id);

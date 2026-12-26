@@ -93,3 +93,16 @@ test('conversions', () => {
   close(E.convert(1, 'Pression', 'MPa', 'kgf/cm²'), 10.1972, 1e-3);
   close(E.convert(12, 'Longueur', 'in', 'cm'), 30.48, 1e-9);
 });
+
+test('agglos : mur 10 m × 2,7 m, parpaings 50×20×15', () => {
+  const a = E.agglos({ L: 10, H: 2.7, ouv: 3, fmt: '50x20x15', joint: 1, pertes: 5, dosage: 300 });
+  close(a.net, 24, 1e-9); close(a.parM2, 1 / (0.51 * 0.21), 1e-6);
+  assert.equal(a.blocs, Math.ceil(24 * a.parM2 * 1.05));
+  assert.ok(a.vMort > 0.2 && a.vMort < 0.4); close(a.m.ciment, a.vMort * 300, 1e-9);
+});
+
+test('mortier : enduit 20 m² à 2 cm', () => {
+  const m = E.mortier({ S: 20, e: 2, dosage: 350, pertes: 10, usage: 'enduit' });
+  close(m.vNet, 0.4, 1e-9); close(m.vol, 0.44, 1e-9); close(m.ciment, 154, 1e-9); close(m.sacs, 3.08, 1e-9);
+  close(m.eau, 154 * 0.55, 1e-9);
+});
